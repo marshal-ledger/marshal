@@ -2,6 +2,8 @@
 
 Notable changes to Marshal, newest first. Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor release may change the ledger model, the ingest API or the command line; each such change is listed here.
 
+## 0.14.0 (unreleased)
+
 ## 0.13.0 (2026-12-07)
 
 - Databricks Apps: when the app's code reads its model from an environment variable that the bundle sets from the app's serving-endpoint resource (`value_from`), as the Databricks agent templates now do with `LLM_MODEL`, the model is recorded as that endpoint, derived, instead of unknown. Code that names its model directly is read as before.
