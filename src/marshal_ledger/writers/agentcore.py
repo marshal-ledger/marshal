@@ -59,6 +59,8 @@ _OTHER = {
     "filesystems": "an AgentCore runtime setting; a harness's file systems are part of its environment",
     "build_hooks": "an AgentCore runtime setting, which the harness resource has no property for",
     "resources": "an AgentCore runtime setting, which the harness resource has no property for",
+    "operating_system": "an AgentCore runtime setting, which the harness resource has no property for",
+    "workload_identity_template": "an AgentCore runtime setting, which the harness resource has no property for",
 }
 
 

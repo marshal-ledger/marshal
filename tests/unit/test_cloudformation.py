@@ -181,3 +181,19 @@ def test_a_runtimes_mounts_build_hooks_and_resources_are_recorded():
     assert ext["resources"] == {"MinimumMemoryInMiB": 4096}
     notes = {f.path: f.note for f in convert(record, "agentcore-harness").report.fields if f.note}
     assert all(notes[f"extensions.bedrock-agentcore.{key}"] for key in ("filesystems", "build_hooks", "resources"))
+
+
+def test_a_runtimes_privilege_mode_and_workload_identity_template_are_recorded():
+    template = RUNTIME + textwrap.indent(textwrap.dedent("""
+        CapacityProviderConfiguration:
+          CapacityProviderArn: arn:aws:bedrock-agentcore:us-east-1:123456789012:capacity-provider/claims
+          OperatingSystemConfiguration: {Linux: {PrivilegeMode: PRIVILEGED}}
+        WorkloadIdentityTemplateArn: arn:aws:iam::123456789012:workload-identity-template/claims
+    """), " " * 6)
+    [record] = CloudFormationReader().read_data(load_template(template), "stack.yaml").records
+    ext = record.spec.extensions["bedrock-agentcore"]
+    assert ext["operating_system"] == {"Linux": {"PrivilegeMode": "PRIVILEGED"}}
+    assert ext["workload_identity_template"] == "arn:aws:iam::123456789012:workload-identity-template/claims"
+    assert "capacity-provider" not in str(ext), "the capacity provider's ARN is placement, not agent configuration"
+    notes = {f.path: f.note for f in convert(record, "agentcore-harness").report.fields if f.note}
+    assert all(notes[f"extensions.bedrock-agentcore.{key}"] for key in ("operating_system", "workload_identity_template"))

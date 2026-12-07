@@ -111,6 +111,18 @@ def test_mounting_a_bucket_or_file_system_ranks_medium():
     assert max(hook.values()) is Severity.LOW
 
 
+def test_a_runtimes_privilege_mode_ranks_medium_and_its_workload_identity_high():
+    standard = {"Linux": {"PrivilegeMode": "STANDARD"}}
+    privileged = {"Linux": {"PrivilegeMode": "PRIVILEGED"}}
+    found = severities(AgentSpec(extensions={"bedrock-agentcore": {"operating_system": standard}}),
+                       AgentSpec(extensions={"bedrock-agentcore": {"operating_system": privileged}}))
+    assert max(found.values()) is Severity.MEDIUM
+    template = "arn:aws:iam::123456789012:workload-identity-template/"
+    found = severities(AgentSpec(extensions={"bedrock-agentcore": {"workload_identity_template": template + "a"}}),
+                       AgentSpec(extensions={"bedrock-agentcore": {"workload_identity_template": template + "b"}}))
+    assert max(found.values()) is Severity.HIGH
+
+
 def test_dropping_a_remote_mcp_servers_outbound_auth_ranks_high():
     a = AgentSpec(extensions={"bedrock-agentcore": {"mcp_auth": {"docs": {"AwsIam": {"Service": "bedrock-agentcore"}}}}})
     b = AgentSpec(extensions={"bedrock-agentcore": {"mcp_auth": {"docs": {"None": {}}}}})

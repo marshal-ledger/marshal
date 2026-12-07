@@ -283,3 +283,58 @@ def test_duplicate_resource_keys_warn(tmp_path):
     result = read(tmp_path)
     assert result.records[0].spec.display_name.value == "First"
     assert any("defined in both" in w for w in result.warnings)
+
+
+ENV_MODEL_APP = """
+    bundle:
+      name: envmodel
+    resources:
+      apps:
+        helper:
+          name: helper
+          source_code_path: ./app
+          config:
+            env:
+              - name: LLM_MODEL
+                value_from: {source}
+          resources:
+            - name: llm
+              serving_endpoint: {{name: databricks-claude-sonnet-5-5, permission: CAN_QUERY}}
+            - name: experiment
+              experiment: {{experiment_id: "", permission: CAN_MANAGE}}
+"""
+
+ENV_MODEL_CODE = """
+    import os
+    from agents import Agent
+
+    MODEL = os.getenv("{var}", "local-default")
+    agent = Agent(name="helper", instructions="Help.", model=MODEL)
+"""
+
+
+@pytest.mark.parametrize(
+    "source, var, expected",
+    [
+        ("llm", "LLM_MODEL", "databricks-claude-sonnet-5-5"),  # set from the serving endpoint
+        ("experiment", "LLM_MODEL", None),  # set from a resource that isn't a serving endpoint
+        ("llm", "OTHER_MODEL", None),  # the code reads a variable the app doesn't set
+    ],
+)
+def test_model_read_from_an_app_variable_set_by_a_serving_endpoint(tmp_path, source, var, expected):
+    write(tmp_path, {
+        "databricks.yml": ENV_MODEL_APP.format(source=source),
+        "app/agent.py": ENV_MODEL_CODE.format(var=var),
+    })
+    [record] = read(tmp_path).records
+    assert "code:" in record.source.detected_by
+    requested = record.spec.model.requested
+    assert requested.value == expected
+    if expected:
+        assert requested.provenance is Provenance.DERIVED
+        assert requested.basis.startswith("app/agent.py:") and "resources[0].serving_endpoint.name" in requested.basis
+        assert record.spec.model.provider.value == "databricks"
+    else:
+        # The code's default applies only where the variable isn't set; the ledger doesn't guess.
+        assert requested.provenance is Provenance.UNKNOWN
+        assert f"environment variable {var}" in requested.basis

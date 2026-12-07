@@ -418,6 +418,7 @@ class Evaluator:
         func = self.eval(node.func, scope, depth)
         name = callee_name(func) or ""
         if name in ("os.getenv", "os.environ.get"):
+            # readers/databricks.py matches this wording to follow the variable to the app's config.
             var = self.eval(node.args[0], scope, depth) if node.args else None
             return Unknown(f"environment variable {var}" if isinstance(var, str) else "environment variable", where)
         args = tuple(self.eval(a, scope, depth) for a in node.args if not isinstance(a, ast.Starred))

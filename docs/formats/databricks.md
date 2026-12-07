@@ -52,7 +52,7 @@ The serialized space is read from `file_path` (resolved relative to the file tha
 |---|---|---|
 | `display_name` | `name` | declared |
 | `description` | `description` | declared |
-| `model.requested`, `provider`, `instructions`, code tools | The app's agent code at `source_code_path`, read by the [Python reader](python.md) when it finds one entry-point agent; otherwise unknown | declared / derived / unknown |
+| `model.requested`, `provider`, `instructions`, code tools | The app's agent code at `source_code_path`, read by the [Python reader](python.md) when it finds one entry-point agent; otherwise unknown. When the code reads its model from an environment variable that `config.env` sets with `value_from` naming a `serving_endpoint` resource (as the Databricks agent templates do with `LLM_MODEL`), the model is that endpoint's name, with provider `databricks` if the code doesn't name one | declared / derived / unknown |
 | `permissions.identity` | `service_principal`, or `mixed` when `user_api_scopes` is set | derived |
 | `permissions.grants[]` | Every entry in `resources`, with its `permission` | declared |
 | `tools[]` | `genie_space`, `uc_securable` of type `FUNCTION` or `CONNECTION`, `job` | declared ref, derived scope |

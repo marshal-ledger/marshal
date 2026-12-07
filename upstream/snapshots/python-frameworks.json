@@ -1,10 +1,10 @@
 [
- "anthropic 2.14",
+ "anthropic 2.17",
  "crewai 1.15",
- "google-adk 2.15",
- "google-genai 3.6",
+ "google-adk 2.16",
+ "google-genai 3.7",
  "langchain 1.5",
  "langgraph 1.2",
- "openai 3.59",
+ "openai 3.65",
  "openai-agents 0.26"
 ]
