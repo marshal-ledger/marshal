@@ -4,6 +4,10 @@ Notable changes to Marshal, newest first. Versions follow [Semantic Versioning](
 
 ## 0.13.0 (unreleased)
 
+- Databricks Apps: when the app's code reads its model from an environment variable that the bundle sets from the app's serving-endpoint resource (`value_from`), as the Databricks agent templates now do with `LLM_MODEL`, the model is recorded as that endpoint, derived, instead of unknown. Code that names its model directly is read as before.
+- AgentCore runtimes: the Linux privilege mode of a runtime on a capacity provider (`CapacityProviderConfiguration.OperatingSystemConfiguration`, without the provider's ARN) and the IAM workload identity template its workload identity is issued from (`WorkloadIdentityTemplateArn`), which AWS added to the runtime schema, are recorded from CloudFormation. A change to the privilege mode ranks MED, to the workload identity template HIGH. Terraform's Cloud Control provider doesn't have these attributes yet.
+- The Python reader was checked against anthropic 2.17, google-adk 2.16, google-genai 3.7 and openai 3.65, and written ADK configs load in google-adk 2.16.0. New AgentCore payment credential providers, payment connector credentials, policy engine information providers, runtime CPU architecture and JWT certificate locations don't change what is recorded; JWT certificate locations are already part of a runtime's recorded authorizer.
+
 ## 0.12.0 (2026-11-25)
 
 - AgentCore runtimes: the file systems and S3 buckets a runtime mounts (`FilesystemConfigurations`, including the new S3 bucket mount), its build hooks and its minimum memory, which AWS added to the runtime schema, are recorded from CloudFormation and from Terraform's Cloud Control provider. Mounting a file system or bucket, or changing a mount, ranks MED, for a runtime or a harness. A runtime whose template already set `FilesystemConfigurations` gets a new version once.

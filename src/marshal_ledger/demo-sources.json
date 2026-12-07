@@ -5,7 +5,7 @@
       "fixture": "databricks/agent-openai-agents-sdk",
       "target": "prod",
       "repo": "databricks/app-templates",
-      "commit": "382645061cc66f23d672a46c0b9f55497da2913c",
+      "commit": "085c6c7c68136be82d7715411cbae2318a807231",
       "root": "agent-openai-agents-sdk",
       "files": [
         "databricks.yml",
@@ -18,7 +18,7 @@
       "fixture": "databricks/agent-langgraph",
       "target": "prod",
       "repo": "databricks/app-templates",
-      "commit": "382645061cc66f23d672a46c0b9f55497da2913c",
+      "commit": "085c6c7c68136be82d7715411cbae2318a807231",
       "root": "agent-langgraph",
       "files": [
         "databricks.yml",

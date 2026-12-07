@@ -62,10 +62,13 @@ def test_agent_app_templates(fixture_id, agent, has_code):
     assert targets["model/databricks.serving_endpoint.databricks-claude-sonnet-5-5"] == "CAN_QUERY"
     assert record.spec.permissions.identity.value is IdentityKind.SERVICE_PRINCIPAL
     if has_code:
-        # The app's code names the model it queries, matching the endpoint it is granted.
+        # The code reads LLM_MODEL, which the app sets from the serving endpoint it is granted.
         assert record.spec.model.requested.value == "databricks-claude-sonnet-5-5"
+        assert record.spec.model.requested.provenance is Provenance.DERIVED
         assert record.spec.model.provider.value == "databricks"
-        assert record.spec.model.requested.basis.startswith("agent_server/agent.py:")
+        basis = record.spec.model.requested.basis
+        assert basis.startswith("agent_server/agent.py:") and "reads LLM_MODEL" in basis
+        assert "config.env sets it from resource llm-endpoint" in basis
         # Tool refs are scoped to the project, so the two templates' same-named functions stay distinct.
         project = fixture_id.rsplit("/", 1)[-1]
         assert f"tool/python.{project}/agent_server.agent:get_current_time" in {t.ref for t in record.spec.tools}

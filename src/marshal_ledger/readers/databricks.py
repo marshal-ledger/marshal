@@ -208,6 +208,10 @@ def _is_reference(value: Any) -> bool:
     return isinstance(value, str) and "${" in value
 
 
+# The basis the Python reader gives a model read from ``os.getenv`` (readers/python/static.py).
+_ENV_MODEL = re.compile(r"environment variable ([A-Za-z_][A-Za-z0-9_]*) \(([^)]*)\)")
+
+
 def _text(lines: Any) -> str:
     """Genie stores text as a list of line fragments."""
     if isinstance(lines, list):
@@ -479,7 +483,7 @@ class _BundleRead:
             if source_ref:
                 entry["value_from"] = source_ref
             env.append(entry)
-        linked = self.link_code(spec, key, code, where) if self.options.link_code and code else None
+        linked = self.link_code(spec, key, body, where) if self.options.link_code and code else None
 
         extension: dict[str, Any] = {"resource_type": "app"}
         for field in ("source_code_path", "compute_size"):
@@ -512,10 +516,42 @@ class _BundleRead:
             )
         )
 
-    def link_code(self, spec: AgentSpec, key: str, code: str, where: str) -> Optional[str]:
+    def model_from_env(self, spec: AgentSpec, body: dict[str, Any], where: str, prefix: str) -> None:
+        """The model, when the app's code reads it from a variable the app sets from a serving endpoint.
+
+        The Databricks agent templates read ``LLM_MODEL`` in code and set it in ``config.env`` with
+        ``value_from`` naming the app's serving-endpoint resource, so the bundle states the model.
+        """
+        requested = spec.model.requested
+        match = _ENV_MODEL.search(requested.basis or "") if not requested.is_known else None
+        if not match:
+            return
+        var, location = match.groups()
+        entry = next((v for v in (body.get("config") or {}).get("env") or [] if v.get("name") == var), {})
+        source = entry.get("value_from") or entry.get("valueFrom")
+        if not source:
+            return
+        for index, item in enumerate(body.get("resources") or []):
+            endpoint = item.get("serving_endpoint")
+            if item.get("name") != source or not isinstance(endpoint, dict):
+                continue
+            name = endpoint.get("name")
+            if not name or _is_reference(name):
+                return
+            spec.model.requested = Value[str].derived(
+                str(name),
+                f"{prefix}{location} reads {var}; {where}.config.env sets it from resource {source}, "
+                f"{where}.resources[{index}].serving_endpoint.name",
+            )
+            if not spec.model.provider.is_known:
+                spec.model.provider = Value[str].derived("databricks", f"the model is the serving endpoint {name}")
+            return
+
+    def link_code(self, spec: AgentSpec, key: str, body: dict[str, Any], where: str) -> Optional[str]:
         """Fill in model, instructions and tools from the app's agent code, when it can be read."""
         from .python import PythonAgentReader
 
+        code = body["source_code_path"]
         origin = self.bundle.origins.get(("apps", key), self.bundle.root / "databricks.yml")
         directory = (origin.parent / code).resolve()
         try:
@@ -547,6 +583,7 @@ class _BundleRead:
             spec.model.requested = located(code_spec.model.requested)
         if code_spec.model.provider.is_known:
             spec.model.provider = located(code_spec.model.provider)
+        self.model_from_env(spec, body, where, prefix)
         spec.model.parameters = code_spec.model.parameters or spec.model.parameters
         if code_spec.instructions.provenance is not Provenance.UNKNOWN or code_spec.instructions.basis:
             spec.instructions = code_spec.instructions.model_copy(

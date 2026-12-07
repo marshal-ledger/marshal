@@ -683,6 +683,12 @@ class CloudFormationReader(DocumentReader):
                            ("ResourceConfigurations", "resources")):
             if props.get(key) is not None:
                 extension[label] = template.resolve(props[key])
+        # The OS settings (Linux privilege mode) of a runtime on a capacity provider, without the provider's ARN.
+        capacity = template.resolve(props.get("CapacityProviderConfiguration") or {})
+        if isinstance(capacity, dict) and capacity.get("OperatingSystemConfiguration") is not None:
+            extension["operating_system"] = capacity["OperatingSystemConfiguration"]
+        if props.get("WorkloadIdentityTemplateArn") is not None:
+            extension["workload_identity_template"] = template.resolve(props["WorkloadIdentityTemplateArn"])
         if props.get("EnvironmentVariables"):
             extension["environment_variables"] = sorted(props["EnvironmentVariables"])
         endpoints = [template.string(template.props(e).get("Name")) or e for e, r in template.of_type(RUNTIME_ENDPOINT).items()
